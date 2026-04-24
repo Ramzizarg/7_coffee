@@ -1,26 +1,308 @@
 @import "tailwindcss";
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Vert menthe doux (rechargement & fond global) */
+  --background: #4bbc8a;
+  --foreground: rgba(255, 255, 255, 0.9);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-playfair);
+  --font-display-menu: var(--font-syne), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), Arial, sans-serif;
+}
+
+html {
+  position: relative;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* Même vert que le corps : évite les bandes claires au scroll / overscroll (mobile) */
+  background-color: var(--background);
+  min-height: 100dvh;
+}
+
+body {
+  position: relative;
+  min-width: 0;
+}
+
+@layer utilities {
+  /** Marges notches / home indicator (iOS, certains Android) */
+  .px-page {
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  }
+  .pb-page {
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+  }
+  .pt-header-safe {
+    padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+  }
+}
+
+/**
+ * Fond vert global: profondeur, grain léger, halo animé (respecte prefers-reduced-motion).
+ */
+.site-green-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: var(--background);
+  background-image: radial-gradient(
+      ellipse 130% 85% at 20% 0%,
+      rgba(130, 220, 175, 0.1) 0%,
+      transparent 55%
+    ),
+    radial-gradient(ellipse 70% 50% at 100% 8%, rgba(90, 195, 150, 0.07), transparent 50%),
+    radial-gradient(ellipse 95% 70% at 0% 100%, rgba(4, 56, 44, 0.22), transparent 55%),
+    radial-gradient(ellipse 80% 55% at 100% 100%, rgba(0, 0, 0, 0.12), transparent 50%),
+    radial-gradient(ellipse 45% 30% at 50% 100%, rgba(214, 180, 151, 0.12), transparent 50%);
+}
+
+/* Couche enfant : variation rapide clair / vert (sous le grain ::after, au-dessus du ::before) */
+.site-green-rapid-bloom {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 110% 80% at 38% 32%,
+    rgba(100, 210, 160, 0.14) 0%,
+    rgba(60, 170, 125, 0.06) 38%,
+    transparent 62%
+  );
+  mix-blend-mode: soft-light;
+  opacity: 0.08;
+}
+
+/**
+ * Menu & location: le défilement déplace les halos (var --site-green-scroll, 0–1, via SiteGreenBackdrop).
+ * Évite l’effet « vert / blanc » uniquement rythmé par l’animation temporelle.
+ */
+html[data-site-green-scroll] .site-green-backdrop {
+  background-image: radial-gradient(
+      ellipse 130% 85% at calc(6% + 28% * var(--site-green-scroll, 0)) calc(-4% + 14% * var(--site-green-scroll, 0)),
+      rgba(120, 215, 170, 0.1) 0%,
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse 72% 52% at calc(100% - 12% * var(--site-green-scroll, 0)) calc(4% + 8% * var(--site-green-scroll, 0)),
+      rgba(90, 190, 145, 0.08),
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse 100% 72% at calc(0% + 18% * var(--site-green-scroll, 0)) calc(100% - 6% * var(--site-green-scroll, 0)),
+      rgba(4, 56, 44, 0.26),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse 82% 58% at calc(100% - 10% * var(--site-green-scroll, 0)) calc(100% - 8% * var(--site-green-scroll, 0)),
+      rgba(0, 0, 0, 0.14),
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse 48% 32% at calc(42% + 16% * var(--site-green-scroll, 0)) 100%,
+      rgba(214, 180, 151, 0.14),
+      transparent 50%
+    );
+}
+
+.site-green-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: -8%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 90% 70% at 65% 35%, rgba(110, 215, 170, 0.12), transparent 60%);
+  opacity: 0.38;
+  mix-blend-mode: soft-light;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-green-backdrop {
+    animation: site-green-brightness 4.2s ease-in-out infinite;
+  }
+
+  .site-green-rapid-bloom {
+    animation: site-green-bloom 3.2s ease-in-out infinite;
+  }
+
+  .site-green-backdrop::before {
+    animation: site-green-sheen 5.2s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-green-backdrop {
+    animation: none;
+  }
+
+  .site-green-rapid-bloom {
+    display: none;
+  }
+
+  .site-green-backdrop::before {
+    animation: none;
+    opacity: 0.4;
+  }
+}
+
+@keyframes site-green-brightness {
+  0%,
+  100% {
+    filter: brightness(0.98) saturate(1.04);
+  }
+  50% {
+    filter: brightness(1.06) saturate(0.92);
+  }
+}
+
+@keyframes site-green-bloom {
+  0%,
+  100% {
+    opacity: 0.05;
+    transform: scale(1) translate(0, 0);
+  }
+  50% {
+    opacity: 0.2;
+    transform: scale(1.06) translate(0.8%, -1.2%);
+  }
+}
+
+@keyframes site-green-sheen {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.42;
+    transform: translate(2.2%, -2.2%) scale(1.04);
+  }
+}
+
+/* Scroll menu / location : pas d’animation temporelle sur le halo, mouvement lié au scroll */
+html[data-site-green-scroll] .site-green-backdrop::before {
+  animation: none;
+  background: radial-gradient(
+    ellipse 88% 68% at calc(70% - 20% * var(--site-green-scroll, 0)) calc(32% - 12% * var(--site-green-scroll, 0)),
+    rgba(100, 205, 160, 0.12),
+    transparent 58%
+  );
+  opacity: calc(0.32 + 0.12 * var(--site-green-scroll, 0));
+  transform: translate(
+    calc((var(--site-green-scroll, 0) - 0.5) * 4vw),
+    calc((0.4 - 0.6 * var(--site-green-scroll, 0)) * 1vh)
+  )
+    scale(calc(1.01 + 0.03 * var(--site-green-scroll, 0)));
+}
+
+/* Icônes décoratives — nombreux motifs, courtes périodes (6–9s) via style inline + classes drift */
+.site-backdrop-icons {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.site-backdrop-icon {
+  position: absolute;
+  display: flex;
+  color: rgba(255, 255, 255, 0.26);
+  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.22)) drop-shadow(0 0 18px rgba(255, 255, 255, 0.12));
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-backdrop-icon {
+    animation-timing-function: cubic-bezier(0.42, 0, 0.58, 1);
+    animation-iteration-count: infinite;
+  }
+
+  .site-backdrop-drift-a {
+    animation-name: site-backdrop-drift-a;
+  }
+  .site-backdrop-drift-b {
+    animation-name: site-backdrop-drift-b;
+  }
+  .site-backdrop-drift-c {
+    animation-name: site-backdrop-drift-c;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-backdrop-icon {
+    animation: none !important;
+  }
+}
+
+@keyframes site-backdrop-drift-a {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(-2deg) scale(1);
+  }
+  33% {
+    transform: translate(2.2vw, -2.4vh) rotate(2.5deg) scale(1.03);
+  }
+  66% {
+    transform: translate(-1.8vw, 1.8vh) rotate(3deg) scale(0.98);
+  }
+}
+
+@keyframes site-backdrop-drift-b {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(2deg) scale(1);
+  }
+  40% {
+    transform: translate(-2.4vw, 1.6vh) rotate(-3deg) scale(0.98);
+  }
+  80% {
+    transform: translate(1.8vw, -2vh) rotate(2deg) scale(1.03);
+  }
+}
+
+@keyframes site-backdrop-drift-c {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(-1.5deg) scale(1);
+  }
+  25% {
+    transform: translate(2vw, 1.8vh) rotate(3deg) scale(0.98);
+  }
+  50% {
+    transform: translate(-1.6vw, -2vh) rotate(-3deg) scale(1.04);
+  }
+  75% {
+    transform: translate(1.2vw, -1.2vh) rotate(2deg) scale(0.99);
+  }
+}
+
+/* Grain très léger (SVG feTurbulence) — évitant l’apparence « plat » du vert uni */
+.site-green-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  mix-blend-mode: overlay;
+  pointer-events: none;
 }
